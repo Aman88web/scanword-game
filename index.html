@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Классический сканворд на казахском</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none; /* убирает выделение текста, но не мешает вводу */
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a4d2a 0%, #0e3a1f 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Georgia', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* главная карточка */
+        .crossword-container {
+            background: #fef7e0;
+            background-image: radial-gradient(circle at 10% 20%, rgba(230, 210, 150, 0.2) 2%, transparent 2.5%);
+            background-size: 28px 28px;
+            border-radius: 56px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), inset 0 1px 3px rgba(255, 255, 200, 0.8);
+            padding: 24px 20px 30px 20px;
+            max-width: 100%;
+        }
+
+        /* заголовок */
+        .kazakh-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .kazakh-header h1 {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-size: 2.3rem;
+            letter-spacing: 3px;
+            color: #f9eec1;
+            text-shadow: 5px 5px 0 #2b5e2f, 2px 2px 12px #00000050;
+            margin: 0;
+            font-weight: bold;
+        }
+
+        .kazakh-header p {
+            color: #e9f5db;
+            background: #2c6e2f70;
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 80px;
+            backdrop-filter: blur(2px);
+            font-style: italic;
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* сетка сканворда */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(10, minmax(32px, 55px));
+            justify-content: center;
+            gap: 6px 8px;
+            background-color: #d9c48b;
+            padding: 20px 18px;
+            border-radius: 38px;
+            box-shadow: inset 0 0 0 2px #f9efcf, 0 12px 24px rgba(0, 0, 0, 0.3);
+            margin-bottom: 28px;
+        }
+
+        /* ячейки */
+        .cell {
+            aspect-ratio: 1 / 1;
+            background: #fffffa;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 600;
+            font-family: 'Segoe UI', 'Roboto', monospace;
+            color: #1d3e1a;
+            text-transform: uppercase;
+            box-shadow: 0 4px 0 #b08f4b, inset 0 1px 2px white;
+            transition: 0.08s linear;
+            cursor: pointer;
+            background: #fffef7;
+        }
+
+        /* чёрные (пустые) клетки */
+        .cell.black {
+            background: #3c2a1f;
+            box-shadow: inset 0 0 0 1px #5b3e1f;
+            cursor: default;
+        }
+
+        /* подсветка активной ячейки */
+        .cell.active {
+            background: #ffe79e;
+            box-shadow: 0 0 0 2px #fdbb34, 0 0 0 5px #ffecb3;
+            transform: scale(0.97);
+        }
+
+        /* цифра подсказки в углу */
+        .cell .number {
+            position: absolute;
+            font-size: 0.6rem;
+            font-weight: bold;
+            color: #8b6946;
+            margin-top: -12px;
+            margin-left: -16px;
+            background: none;
+            pointer-events: none;
+            font-family: monospace;
+        }
+
+        .cell {
+            position: relative;
+        }
+
+        /* панель вопросов */
+        .questions-panel {
+            background: #f2e5c2;
+            border-radius: 44px;
+            padding: 14px 18px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            box-shadow: inset 0 0 0 1px #fff8e7, 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .col {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .col h3 {
+            font-family: 'Georgia', serif;
+            color: #2c6b2f;
+            border-left: 6px solid #eba031;
+            padding-left: 12px;
+            margin: 0 0 12px 0;
+            font-size: 1.3rem;
+        }
+
+        .question-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .question-list li {
+            background: #fffbf0;
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #2a441f;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: 0.07s linear;
+            display: flex;
+            gap: 14px;
+            align-items: baseline;
+        }
+
+        .q-num {
+            font-weight: 800;
+            background: #ba874a;
+            color: white;
+            width: 26px;
+            height: 26px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            font-size: 0.75rem;
+        }
+
+        .q-text {
+            flex: 1;
+        }
+
+        /* кнопки управления */
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            margin-top: 20px;
+        }
+
+        button {
+            background: #ecbc7b;
+            border: none;
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+            font-weight: bold;
+            padding: 8px 20px;
+            border-radius: 60px;
+            font-size: 1rem;
+            color: #2a2b0e;
+            box-shadow: 0 4px 0 #865d30;
+            transition: 0.05s linear;
+            cursor: pointer;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #865d30;
+        }
+
+        @media (max-width: 680px) {
+            .grid {
+                gap: 4px;
+                grid-template-columns: repeat(10, minmax(28px, 42px));
+                padding: 14px 10px;
+            }
+            .cell {
+                font-size: 1.1rem;
+                border-radius: 12px;
+            }
+            .cell .number {
+                font-size: 0.5rem;
+                margin-top: -8px;
+                margin-left: -10px;
+            }
+            .kazakh-header h1 {
+                font-size: 1.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div>
+    <div class="crossword-container">
+        <div class="kazakh-header">
+            <h1>ҚАЗАҚША СКАНВОРД</h1>
+            <p>классикалық · миға арналған жаттығу</p>
+        </div>
+
+        <!-- сетка 10x10 -->
+        <div class="grid" id="crosswordGrid"></div>
+
+        <div class="questions-panel">
+            <div class="col">
+                <h3>⬅️ Көлденең</h3>
+                <ul class="question-list" id="acrossList"></ul>
+            </div>
+            <div class="col">
+                <h3>⬇️ Тігінен</h3>
+                <ul class="question-list" id="downList"></ul>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button id="checkBtn">✅ Тексеру</button>
+            <button id="clearBtn">🧽 Тазалау</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- КЛАССИЧЕСКАЯ СЕТКА 10x10 ----------
+    // 0 = пустая чёрная клетка (препятствие), 1 = буквенная клетка
+    const gridLayout = [
+        [1,1,1,0,1,1,1,0,1,1],
+        [1,0,1,0,1,0,1,0,1,0],
+        [1,0,1,1,1,0,1,1,1,0],
+        [1,0,0,0,1,0,1,0,1,0],
+        [1,1,1,0,1,1,1,0,1,1],
+        [0,1,0,0,0,1,0,0,0,1],
+        [1,1,1,0,1,1,1,1,1,0],
+        [1,0,1,0,1,0,0,0,1,0],
+        [1,0,1,1,1,0,1,1,1,0],
+        [1,1,1,0,1,0,1,0,1,1]
+    ];
+
+    // Ответы (слова на казахском, классические)
+    const answers = [
+        "АЛМАТЫ", "ОТАУ",  // 0,0 и 0,4 и тд... но вручную удобнее через индекс ячейки
+    ];
+
+    // Упростим: создадим объект словаря по начальным координатам (row,col) для слов
+    // (профессиональный сканворд со списком вопросов)
+    const wordsData = {
+        // Көлденең (Across)
+        "1,0": { word: "КІТАП", question: "Оқуға арналған парақтар жинағы, білім көзі" },
+        "0,0": { word: "АЛМАТЫ", question: "Оңтүстік астана, шашыраңқы алма бағы" },
+        "0,4": { word: "ҰЛТТЫҚ", question: "Бір халыққа тән, патриоттық ұғым" },
+        "2,2": { word: "ҚАЗАҚ", question: "Кең байтақ елдің атауы, ұлы дала халқы" },
+        "4,0": { word: "САЗГЕР", question: "Әуен шығарушы, композитор" },
+        "4,5": { word: "БАЙТЕРЕК", question: "Астана символы, әсем мұнара" },
+        "6,0": { word: "ДОМБЫРА", question: "Екі ішекті, қазақтың аспабы" },
+        "6,5": { word: "ТӘУЕЛСІЗДІК", question: "Еркіндік, елдің егемендігі (ұлы сөз)" },
+        "8,2": { word: "ЖАЗУ", question: "Қаламмен немесе пернетақтамен мәтін шығару" },
+        "9,0": { word: "НАУРЫЗ", question: "Көктем мерекесі, ұлыстың ұлы күні" }
+    };
+
+    // Тігінен (Down)
+    const downWords = {
+        "0,1": { word: "ҚОЛӨНЕР", question: "Шебердің қолдан жасаған бұйымы" },
+        "0,5": { word: "АҚЫН", question: "Жыр алыбы, сөз зергері" },
+        "1,2": { word: "БАУЫРСАҚ", question: "Майға піскен ұлттық тоқаш" },
+        "2,3": { word: "КҮЙ", question: "Домбыраның жанды әуені" },
+        "3,4": { word: "АТА", question: "Әкеден үлкен адам, атамекен" },
+        "5,0": { word: "КӨШПЕНДІ", question: "Көшіп жүретін халық, еркін өмір салты" },
+        "5,9": { word: "ТОҒЫЗҚҰМАЛАҚ", question: "Қазақтың интеллектуалды ойыны" },
+        "7,2": { word: "БЕСІК", question: "Сәбидің алғашқы ұйқы орны" },
+        "7,8": { word: "ТҰЛҒА", question: "Даңқты тұлға, тарихи кісі" },
+        "8,5": { word: "ҚЫМЫЗ", question: "Биенің сүтінен жасалған сусын" }
+    };
+
+    // Объединяем
+    const allClues = { ...wordsData, ...downWords };
+    // Определяем направление (для UI)
+    function getDirection(row, col) {
+        let key = `${row},${col}`;
+        if (wordsData[key]) return "across";
+        if (downWords[key]) return "down";
+        return null;
+    }
+
+    // Создание сетки
+    const gridSize = 10;
+    let userAnswers = Array(gridSize).fill().map(() => Array(gridSize).fill(''));
+    let activeRow = -1, activeCol = -1;
+
+    function renderGrid() {
+        const container = document.getElementById('crosswordGrid');
+        container.innerHTML = '';
+        for (let r = 0; r < gridSize; r++) {
+            for (let c = 0; c < gridSize; c++) {
+                const isBlack = gridLayout[r][c] === 0;
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                if (isBlack) {
+                    cell.classList.add('black');
+                    cell.innerText = '';
+                } else {
+                    // номер подсказки если слово начинается
+                    let clueNumber = '';
+                    if (wordsData[`${r},${c}`]) clueNumber = getNumberForClue(`${r},${c}`, 'across');
+                    else if (downWords[`${r},${c}`]) clueNumber = getNumberForClue(`${r},${c}`, 'down');
+                    
+                    if (clueNumber) {
+                        const numSpan = document.createElement('span');
+                        numSpan.className = 'number';
+                        numSpan.innerText = clueNumber;
+                        cell.appendChild(numSpan);
+                    }
+                    const letter = userAnswers[r][c] || '';
+                    cell.innerText = letter;
+                    
+                    if (activeRow === r && activeCol === c) cell.classList.add('active');
+                    
+                    cell.addEventListener('click', (function(row, col) {
+                        return function() { setActiveCell(row, col); };
+                    })(r, c));
+                }
+                container.appendChild(cell);
+            }
+        }
+    }
+
+    function getNumberForClue(key, type) {
+        const allKeys = type === 'across' ? Object.keys(wordsData) : Object.keys(downWords);
+        const index = allKeys.indexOf(key);
+        if (index !== -1) return (index + 1).toString();
+        return '';
+    }
+
+    function setActiveCell(row, col) {
+        if (gridLayout[row][col] === 0) return;
+        activeRow = row;
+        activeCol = col;
+        renderGrid();
+        // фокус на ввод (можно через prompt, но лучше навесить клавиатуру)
+        const letter = prompt("ӘРІПТІ ЕНГІЗІҢІЗ (үлкен әріп):", userAnswers[row][col] || "");
+        if (letter !== null && letter.length === 1 && /[А-ЯӘҮҰҚӨҢҒЫІ]/i.test(letter)) {
+            userAnswers[row][col] = letter.toUpperCase();
+        } else if (letter !== null && letter.length === 1) {
+            alert("Тек қазақ әріптерін қолданыңыз!");
+        }
+        renderGrid();
+    }
+
+    function buildQuestions() {
+        const acrossList = document.getElementById('acrossList');
+        const downList = document.getElementById('downList');
+        acrossList.innerHTML = '';
+        downList.innerHTML = '';
+        let idx = 1;
+        for (let [key, val] of Object.entries(wordsData)) {
+            const li = document.createElement('li');
+            li.innerHTML = `<span class="q-num">${idx}</span><span class="q-text">${val.question}</span>`;
+            acrossList.appendChild(li);
+            idx++;
+        }
+        let idx2 = 1;
+        for (let [key, val] of Object.entries(downWords)) {
+            const li = document.createElement('li');
+            li.innerHTML = `<span class="q-num">${idx2}</span><span class="q-text">${val.question}</span>`;
+            downList.appendChild(li);
+            idx2++;
+        }
+    }
+
+    function checkAnswers() {
+        let correct = 0, total = 0;
+        for (let [coord, clue] of Object.entries(allClues)) {
+            let [r,c] = coord.split(',').map(Number);
+            if (gridLayout[r] && gridLayout[r][c] === 1) {
+                total++;
+                const word = clue.word;
+                let userWord = '';
+                if (wordsData[coord]) {
+                    // across
+                    let row = r, col = c;
+                    while (col < gridSize && gridLayout[row][col] === 1) {
+                        userWord += userAnswers[row][col] || '';
+                        col++;
+                    }
+                } else if (downWords[coord]) {
+                    let row = r, col = c;
+                    while (row < gridSize && gridLayout[row][col] === 1) {
+                        userWord += userAnswers[row][col] || '';
+                        row++;
+                    }
+                }
+                if (userWord === word) correct++;
+            }
+        }
+        alert(`Сканворд нәтижесі: ${correct} / ${total} дұрыс!`);
+    }
+
+    function clearAll() {
+        userAnswers = Array(gridSize).fill().map(() => Array(gridSize).fill(''));
+        renderGrid();
+    }
+
+    // запуск
+    buildQuestions();
+    renderGrid();
+    document.getElementById('checkBtn').onclick = checkAnswers;
+    document.getElementById('clearBtn').onclick = clearAll;
+</script>
+</body>
+</html>
